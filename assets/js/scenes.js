@@ -343,15 +343,16 @@ export function createGame(imgs) {
     return { cx, cy, zoom, roll, flash, slow };
   }
 
-  function drawRain(ctx, t, alpha) {
+  function drawRain(ctx, t, alpha, tall = false) {
     const r = mulberry(91);
+    const span = tall ? 1900 : 1100, top = tall ? -900 : -100;
     ctx.save();
     ctx.strokeStyle = `rgba(180,220,255,${0.14 * alpha})`;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    for (let i = 0; i < 140; i++) {
+    for (let i = 0; i < (tall ? 240 : 140); i++) {
       const x0 = r() * 1900 - 150, sp = 1300 + r() * 900, off = r();
-      const y = ((off * 1100 + t * sp) % 1100) - 100;
+      const y = ((((off * span + t * sp) % span) + span) % span) + top;
       const x = x0 + y * 0.18;
       ctx.moveTo(x, y); ctx.lineTo(x + 6, y + 34);
     }
@@ -367,7 +368,7 @@ export function createGame(imgs) {
     // colour grade
     const g = ctx.createLinearGradient(0, 0, 0, 900);
     g.addColorStop(0, 'rgba(20,6,40,0.15)'); g.addColorStop(0.55, 'rgba(10,4,24,0.25)'); g.addColorStop(1, 'rgba(6,2,14,0.92)');
-    ctx.fillStyle = g; ctx.fillRect(-400, -300, 2400, 1500);
+    ctx.fillStyle = g; ctx.fillRect(-1400, -1800, 4400, 4600);
     // floor light pools
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     let rg = ctx.createRadialGradient(470, 900, 10, 470, 900, 520);
@@ -382,7 +383,7 @@ export function createGame(imgs) {
   function drawFloorFog(ctx, t) {
     const g = ctx.createLinearGradient(0, 640, 0, 900);
     g.addColorStop(0, 'rgba(8,3,18,0)'); g.addColorStop(0.55, 'rgba(8,3,18,0.55)'); g.addColorStop(1, 'rgba(6,2,12,0.97)');
-    ctx.fillStyle = g; ctx.fillRect(-400, 600, 2400, 600);
+    ctx.fillStyle = g; ctx.fillRect(-1400, 600, 4400, 2400);
     // drifting haze
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 3; i++) {
@@ -501,9 +502,11 @@ export function createGame(imgs) {
     ctx.restore();
   }
 
+  // opts: fit, zoom, follow, yOffset, noHUD, hudTop,
+  //       raw (allow t < 0: pre-fight idle), noText (no combo/announcer type), noFade
   function draw(ctx, W, H, tIn, opts = {}) {
-    const t = ((tIn % GAME_LEN) + GAME_LEN) % GAME_LEN;
-    const S = gameState(t);
+    const t = opts.raw ? Math.min(tIn, GAME_LEN - 0.001) : ((tIn % GAME_LEN) + GAME_LEN) % GAME_LEN;
+    const S = gameState(Math.max(0, t));
     const cam = camera(t);
     const fit = opts.fit || 'cover';
     // stage -> screen transform
@@ -516,6 +519,7 @@ export function createGame(imgs) {
       const a = pose(1, t).x, b = pose(2, t).x;
       focusX = lerp(cam.cx, (a + b) / 2, opts.follow);
     }
+    if (opts.focusX != null) focusX = lerp(focusX, opts.focusX, opts.focusMix ?? 1);
     ctx.save();
     ctx.fillStyle = '#07040f'; ctx.fillRect(0, 0, W, H);
     ctx.translate(W / 2, H / 2);
@@ -523,9 +527,9 @@ export function createGame(imgs) {
     ctx.scale(sc, sc);
     ctx.translate(-focusX, -cam.cy - (opts.yOffset || 0));
     drawStage(ctx, cam, t);
-    drawRain(ctx, t, 1);
+    drawRain(ctx, t, 1, !!opts.raw);
     // super darkening
-    if (cam.slow > 0) { ctx.fillStyle = `rgba(4,2,10,${0.45 * cam.slow})`; ctx.fillRect(-600, -400, 2800, 1700); }
+    if (cam.slow > 0) { ctx.fillStyle = `rgba(4,2,10,${0.45 * cam.slow})`; ctx.fillRect(-1600, -1800, 4800, 4600); }
     const P1 = pose(1, t), P2 = pose(2, t);
     // attacker drawn on top
     let lastAttacker = 2;
@@ -534,6 +538,23 @@ export function createGame(imgs) {
     for (const s of order) drawFighter(ctx, s, t, s === 1 ? P1 : P2);
     drawSparks(ctx, t);
     drawFloorFog(ctx, t);
+    if (opts.reflect) {
+      // wet asphalt: the whole scene mirrored under the floor line
+      ctx.save();
+      ctx.beginPath(); ctx.rect(-2000, 900, 6000, 3000); ctx.clip();
+      ctx.translate(0, 1800); ctx.scale(1, -1);
+      drawStage(ctx, cam, t);
+      for (const s of order) drawFighter(ctx, s, t, s === 1 ? P1 : P2);
+      drawFloorFog(ctx, t);
+      ctx.restore();
+      const rg = ctx.createLinearGradient(0, 900, 0, 1500);
+      rg.addColorStop(0, `rgba(6,2,12,${1 - 0.5 * opts.reflect})`); rg.addColorStop(1, 'rgba(6,2,12,1)');
+      ctx.fillStyle = rg; ctx.fillRect(-2000, 900, 6000, 3000);
+      // ripples
+      const rr = mulberry(Math.floor(t * 12) + 5);
+      ctx.strokeStyle = 'rgba(180,220,255,0.10)'; ctx.lineWidth = 1.2;
+      for (let i = 0; i < 26; i++) { ctx.beginPath(); ctx.ellipse(rr() * 1900 - 150, 905 + rr() * 380, 10 + rr() * 26, 2 + rr() * 4, 0, 0, Math.PI * 2); ctx.stroke(); }
+    }
     ctx.restore();
 
     // speed lines during super / KO
@@ -550,10 +571,11 @@ export function createGame(imgs) {
       ctx.stroke(); ctx.restore();
     }
     // screen flash
-    if (cam.flash > 0) { ctx.fillStyle = `rgba(255,244,230,${cam.flash})`; ctx.fillRect(0, 0, W, H); }
+    if (cam.flash > 0 && !opts.noFlash) { ctx.fillStyle = `rgba(255,244,230,${cam.flash})`; ctx.fillRect(0, 0, W, H); }
 
     if (!opts.noHUD) drawHUD(ctx, W, H, t, S, opts.hudTop || 0);
 
+    if (opts.noText) return S;
     // combo counter
     const combos = [{ t: 2.97, n: 2 }, { t: 3.27, n: 3 }, { t: 9.51, n: 2 }, { t: 9.92, n: 3 }];
     for (const c of combos) {
@@ -582,7 +604,7 @@ export function createGame(imgs) {
     bigText(ctx, W, H, 'ONYX WINS', inv(11.4, 13.2, t), { size: 82, y: 0.72, from: 1.6, grad: ['#ffffff', '#ffe0b8'] });
 
     // KO slow-mo desaturate / end fade
-    const fade = inv(13.2, GAME_LEN, t) + (1 - inv(0, 0.35, t));
+    const fade = opts.noFade ? 0 : inv(13.2, GAME_LEN, t) + (1 - inv(0, 0.35, t));
     if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${clamp(fade)})`; ctx.fillRect(0, 0, W, H); }
     return S;
   }
