@@ -42,6 +42,9 @@ python3 score.py vo ../build            # ../build/mix.wav (all sound design + V
 python3 trailer.py ident                # ../build/ident_v.mp4 (the opening logo)
 python3 trailer.py video                # ../build/trailer_v.mp4 (teaser + pitch)
 ./master.sh                             # ident + trailer, loudnorm, 2-pass encode -> ../vyra-trailer.mp4
+# or open on a supplied intro clip instead of the built-in ident:
+python3 ident_clip.py <clip.mp4> <end_seconds>
+IDENT_V=../build/ext_ident_v.mp4 MIX=../build/mix_ext.wav OUT=../build/<name>.mp4 ./master.sh
 python3 trailer.py stills 8.0,13.2,27   # QA frames -> ../build/stills/
 python3 reel.py                         # the website's in-headset loop -> ../../assets/video/reel-*
 ```
@@ -53,6 +56,7 @@ python3 reel.py                         # the website's in-headset loop -> ../..
 | `tools/cine.py` | Finishing engine. It covers clip random access, speed ramps, optical-flow slow motion (DIS) and shutter-accumulated speed-ups. It also does the grade (S-curve LUT, teal/orange split tone, temperature), flares, light leaks, chromatic aberration, motion and zoom blur, film grain, vignette and typography. |
 | `tools/trailer.py` | The edit: shot list, looks, letterbox, cards, subtitles, title and end card, and the impact list (shake, punch-in, flash). |
 | `tools/ident.py` | The opening logo: the CP monogram woven from vertical ribbons of light, drawn procedurally in screen space so the dive into the C stays crisp at 60x. |
+| `tools/ident_clip.py` | Swaps the built-in ident for a supplied intro clip: trims it, reframes it to vertical (scaled and centre-cropped, so corner watermarks fall outside the frame), resamples it to 24 fps and level-matches its sound. |
 | `tools/showcase.py` | The pitch (0:35.9 onward): the pivot, question and name cards, the browser and phone mockups in 3D perspective, the showcase cut, the final card and the end sting. |
 | `tools/capture_site.mjs` | Records the website with Playwright on a virtual clock. It replaces requestAnimationFrame, timers and `performance.now`/`Date.now`, scrubs CSS animations, and seeks the in-headset video frame by frame. Each frame advances exactly 1/24 or 1/48 s, so motion is perfectly even. No server is involved: requests are answered from the repo. |
 | `tools/score.py` + `tools/sfxlib.py` | The score and sound design, all synthesized: braams, sub drops, risers, whooshes, engine passes, punch impacts locked to the cut list, tinnitus and the knockout muffle. It also places and processes the voice-over. |
