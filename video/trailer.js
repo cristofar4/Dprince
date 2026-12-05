@@ -419,8 +419,8 @@ function segDive(T) {
 
 /* ------------------------------------------------------------------ Neon Fist (vertical cut) */
 const SHOTS_K = [ // T, zoom, yOffset
-  [19.0, 1.42, 10], [20.1, 1.3, 10], [21.0, 1.42, 15], [24.8, 1.46, 15], [25.7, 1.85, -10], [26.53, 2.3, -40],
-  [27.4, 1.46, 15], [29.85, 1.5, 15], [30.45, 2.05, -30], [31.3, 1.5, 10], [34.0, 1.32, 10],
+  [19.0, 1.38, 10], [20.1, 1.26, 10], [21.0, 1.32, 15], [24.8, 1.4, 15], [25.7, 1.85, -10], [26.53, 2.3, -40],
+  [27.4, 1.36, 15], [29.85, 1.42, 15], [30.45, 2.05, -30], [31.3, 1.5, 10], [34.0, 1.32, 10],
 ];
 function shot(T) {
   let i = 0; while (i < SHOTS_K.length - 2 && T >= SHOTS_K[i + 1][0]) i++;
@@ -737,7 +737,7 @@ function drawIslandContent(L, x, y, h, alpha, T) {
   let cx = x + 30;
   const pulse = 0.6 + 0.4 * Math.sin(T * 6);
   ctx.fillStyle = L.cta ? '#fff' : ORANGE; ctx.shadowColor = ORANGE; ctx.shadowBlur = 14 * pulse;
-  ctx.beginPath(); ctx.arc(cx + 7, y, 7, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.beginPath(); ctx.arc(cx + 7, y, 7, 0, 7); ctx.fill(); ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
   cx += 14 + 16;
   ctx.font = font(500, 20, '"JetBrains Mono"'); ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillText(L.idx, cx, y + 1);
   cx += 30 + 14;
@@ -780,7 +780,7 @@ function island(T) {
   rrect(ctx, x, y, w, h, h / 2);
   if (cta > 0) { const g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, `rgba(255,130,60,${cta})`); g.addColorStop(1, `rgba(255,61,15,${cta})`); ctx.fillStyle = 'rgba(12,11,16,0.92)'; ctx.fill(); ctx.shadowColor = 'transparent'; ctx.fillStyle = g; ctx.fill(); }
   else { ctx.fillStyle = 'rgba(12,11,16,0.92)'; ctx.fill(); }
-  ctx.shadowColor = 'transparent';
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   // live border sweep
   const cg = ctx.createConicGradient(T * 1.75, cx, cy);
   cg.addColorStop(0, 'rgba(255,90,31,0)'); cg.addColorStop(0.12, 'rgba(255,120,50,0.95)'); cg.addColorStop(0.24, 'rgba(255,90,31,0)'); cg.addColorStop(1, 'rgba(255,90,31,0)');
