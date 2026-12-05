@@ -11,7 +11,11 @@ Real footage (Mixkit free license, see README) cut like a theatrical teaser:
   VII THE PITCH    "Need a website that hits like this?" -> Christopher Praise -> the real
                    website, recorded frame by frame, in a browser and a phone (showcase.py)
 
+The video opens on ident.py: a 4.25 s "ta... DUM" logo for Christopher Praise, rendered on its
+own (build/ident_v.mp4) and put in front of the teaser by master.sh. Times here start after it.
+
 usage:
+  python3 trailer.py ident                    -> build/ident_v.mp4 (the opening logo, picture only)
   python3 trailer.py stills 0.5,7.8,13.0      -> build/stills/t_<T>.jpg
   python3 trailer.py video [t0] [t1]          -> build/trailer_v.mp4 (picture only)
   python3 trailer.py cues                     -> build/cues.json (for score.py)
@@ -29,6 +33,7 @@ import numpy as np
 from cine import (Clip, Ramp, Look, Finisher, place, to_f, to_u8, chroma, flare, leak, motion_blur, zoom_blur,
                   text_layer, comp, screen, clamp, inv, smooth, ease_in, ease_out, ease_io, HERE)
 import showcase as SC
+import ident as ID
 
 W, H, FPS = 1080, 1920, 24
 DUR = SC.DUR
@@ -197,7 +202,7 @@ SUBS = [  # subtitles under the picture: (text, t0, t1)
     ('Feel\u2026 everything.', 26.55, 28.55),
 ]
 VO = [('v1', 0.55), ('v2', 2.85), ('v3', 4.40), ('n3', 7.70), ('n7', 9.95), ('v9', 26.55), ('n5a', 29.75), ('v8', 31.05),
-      ('w1', SC.Q_LINES[0][1]), ('w2', SC.NAME_ON['christopher']), ('w3', SC.CTA_T), ('w4', SC.STING_VO)]
+      ('w1', SC.Q_LINES[0][1]), ('w2', SC.NAME_ON['we']), ('w3', SC.CTA_T), ('w4', SC.STING_VO)]
 BLACK = [(6.95, 7.25), (12.35, 12.55), (28.80, 29.20)]
 DROP = 12.55
 TITLE_T0, END_T0 = 29.20, 33.40
@@ -456,7 +461,7 @@ def cues():
         'band_open': [11.4, 12.35], 'black': BLACK, 'burst': [BURST_T0, BURST_T1, len(BURST)],
         'hits': HITS, 'cuts': cuts, 'cards': [[a, b, x] for x, a, b in CARDS], 'vo': VO,
         'slowmo': [[12.58, 13.5], [17.2, 17.45]], 'ko': [25.95, 28.8],
-        'race': [19.15, 23.7], 'fight': [12.55, 18.3], 'subs': SUBS, 'pitch': SC.cues(),
+        'race': [19.15, 23.7], 'fight': [12.55, 18.3], 'subs': SUBS, 'pitch': SC.cues(), 'ident': ID.cues(),
     }
 
 
@@ -491,9 +496,12 @@ def main():
             release(needed(T))
         print('stills ->', out)
         return
-    t0 = float(sys.argv[2]) if len(sys.argv) > 2 else 0.0
-    t1 = float(sys.argv[3]) if len(sys.argv) > 3 else DUR
-    path = os.path.join(BUILD, 'trailer_v.mp4' if (t0, t1) == (0.0, DUR) else f'trailer_v_{t0:.2f}_{t1:.2f}.mp4')
+    if mode == 'ident':
+        render, t0, t1, path = ID.render, 0.0, ID.DUR, os.path.join(BUILD, 'ident_v.mp4')
+    else:
+        t0 = float(sys.argv[2]) if len(sys.argv) > 2 else 0.0
+        t1 = float(sys.argv[3]) if len(sys.argv) > 3 else DUR
+        path = os.path.join(BUILD, 'trailer_v.mp4' if (t0, t1) == (0.0, DUR) else f'trailer_v_{t0:.2f}_{t1:.2f}.mp4')
     ff = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS),
                            '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '12', '-pix_fmt', 'yuv420p', path],
                           stdin=subprocess.PIPE)
@@ -502,8 +510,12 @@ def main():
     st = time.time()
     for idx in range(i0, i1):
         t = idx / FPS
-        ff.stdin.write(to_u8(frame(t, idx)).tobytes())
-        if idx % 24 == 0:
+        if mode == 'ident':
+            img = FIN.grain_vig(render(t), idx, 0.02, vig=0.6)
+        else:
+            img = frame(t, idx)
+        ff.stdin.write(to_u8(np.clip(img, 0, 1)).tobytes())
+        if idx % 24 == 0 and mode != 'ident':
             release(needed(t))
             print(f'{t:6.2f}s  {(time.time() - st) / max(1, idx - i0 + 1):.2f}s/frame', flush=True)
     ff.stdin.close()

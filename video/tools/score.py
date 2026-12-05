@@ -4,6 +4,8 @@ Everything is synthesized (sfxlib) except the voice, which is offline Kokoro TTS
 pitched down, EQ'd and compressed. The edit's impacts, cuts, cards and the drop
 come from trailer.py, so picture and sound can't drift apart.
 
+The ident's sound (section 0) is built on its own and put in front, so mix.wav = ident + teaser.
+
 usage: python3 score.py <vo_dir> <build_dir>     -> <build_dir>/mix.wav (48 kHz, pre-loudnorm)
 """
 import json
@@ -283,14 +285,14 @@ place(sfx, riser(PT['name'] - QL[1][1] - 0.05), QL[1][1], 0.22)
 # the name: braam + shimmer
 NO = PT['name_on']
 brn = braam(2.4, bright=2800)
-place(music, brn, NO['christopher'], 0.75)
-place(huge_send, brn, NO['christopher'], 0.25)
-place(sfx, boom(0.95), NO['christopher'], 0.85)
-place(sfx, stereo_whoosh(1.0, 4000, 300, 0.3), NO['christopher'] + 0.05, 0.3)
-place(sfx, punch('super'), NO['praise'], 0.55)
-place(huge_send, boom(0.8), NO['praise'], 0.3)
+place(music, brn, NO['we'], 0.75)
+place(huge_send, brn, NO['we'], 0.25)
+place(sfx, boom(0.95), NO['we'], 0.85)
+place(sfx, stereo_whoosh(1.0, 4000, 300, 0.3), NO['we'] + 0.05, 0.3)
+place(sfx, punch('super'), NO['build'], 0.55)
+place(huge_send, boom(0.8), NO['build'], 0.3)
 for i, m in enumerate([74, 81, 86, 90, 93]):
-    place(verb_send, bell(NOTE(m), 2.5), NO['build'] + i * 0.11, 0.18, pan=(-0.6 + 0.3 * i))
+    place(verb_send, bell(NOTE(m), 2.5), NO['you'] + i * 0.11, 0.18, pan=(-0.6 + 0.3 * i))
 # build into the drop: snare roll + riser + reverse swell, then a breath
 D2 = PT['drop2']
 place(sfx, riser(D2 - 39.85), 39.85, 0.4)
@@ -480,6 +482,34 @@ for a, b in ([12.35, DROP], [28.80, TITLE - 0.6], [PT['sting'], TA - 0.01], [D2 
     mix[s0 + f:s1] *= 0.0
 fe = int(0.9 * SR)
 mix[-fe:] *= np.linspace(1, 0, fe)[:, None] ** 2
+
+# ================================================================ 0. THE IDENT (its own 4.25 s, in front)
+# ta ... DUM, the same original logo sound as the end sting, then a major-key swell for the dive
+I = C['ident']
+IN = int(round(I['dur'] * SR))
+im, isx, iv, ih = buf(), buf(), buf(), buf()
+place(isx, ta_hit(), I['ta'], 0.75)
+place(ih, ta_hit(), I['ta'], 0.25)
+place(isx, stereo_whoosh(0.42, 9000, 2400, 0.7), I['ta'] + 0.02, 0.16)          # the ribbons falling in
+idb = dum_bloom(I['dur'] - I['dum'] - 0.05)
+place(im, idb, I['dum'], 1.0)
+place(ih, idb, I['dum'], 0.45)
+place(isx, boom(0.9), I['dum'], 0.55)
+place(iv, bell(NOTE(86), 3.0), I['dum'] + 0.02, 0.12)
+for i, m in enumerate([74, 81, 86, 90]):                                          # the name
+    place(iv, bell(NOTE(m), 2.0), I['name'] + i * 0.09, 0.1, pan=(-0.45 + 0.3 * i))
+d0, d1 = I['dive']
+place(isx, riser(d1 - d0 + 0.1), d0 - 0.1, 0.32)                                  # the dive into the ribbons
+place(im, reverse_swell(1.2, NOTE(62)), d1 - 1.2, 0.4)
+place(isx, stereo_whoosh(1.1, 300, 6500, 0.8), d0 + 0.2, 0.32)
+place(im, pad_chord([NOTE(50), NOTE(57), NOTE(62), NOTE(66), NOTE(69), NOTE(76)], d1 - d0 + 0.6, cut=2600, att=1.0), d0 - 0.3, 0.3)
+place(isx, boom(0.55), d1 - 0.04, 0.3)
+imix = (im[:IN] * 0.55 + isx[:IN] * 0.62 + convolve(iv[:IN], IR_HALL)[:, :] * 0.35 + convolve(ih[:IN], IR_HUGE) * 0.35)
+fo = int(0.3 * SR)
+imix[-fo:] *= np.linspace(1, 0, fo)[:, None] ** 2
+mix = np.concatenate([imix, mix])
+del im, isx, iv, ih
+
 mix = np.tanh(mix * 0.9) / 0.9
 pk = np.abs(mix).max()
 mix = mix / pk * 0.89

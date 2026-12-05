@@ -1,14 +1,14 @@
-"""The pitch that follows the VYRA trailer: the website itself, built by Christopher Praise.
+"""The pitch that follows the VYRA trailer: the website itself, and how to get one built.
 
   PIVOT     35.90  the end card freezes: tape stop, glitch, to black
   QUESTION  36.25  NEED A WEBSITE / THAT HITS / LIKE THIS?  (each line lands on the VO)
-  NAME      38.55  CHRISTOPHER PRAISE on smoke, "can build it for you."
+  ANSWER    38.55  WE CAN / BUILD IT / FOR YOU. on smoke, each line on the VO
   SHOWCASE  41.00  the real site, recorded frame by frame (capture_site.mjs), in a floating
                    browser and a phone, cut on a 120 BPM grid:
                    entrance . island nav . the dive (bursting out to a full-frame K.O. on a
                    phone) . every section . mobile
-  FINAL     55.00  a stereo-lens iris opens onto the cream end card: name, CTA, devices
-  STING     58.20  hard cut to black; "ta" (a point of light) ... "DUM" (the CP monogram slams in),
+  FINAL     55.00  a stereo-lens iris opens onto the cream end card: LET'S BUILD YOURS., CTA, devices
+  STING     58.20  hard cut to black; "ta" (a point of light) ... "DUM" (the </> mark slams in),
                    then NEED A WEBSITE? / CONTACT / the phone number, each group landing as it is read
 
 Everything here is drawn by trailer.frame() for t >= PIVOT.
@@ -34,14 +34,14 @@ PHONE = '0903 696 1268'
 S2_T0, S3_T0, S3B_T0, S4_T0, TOUR_T0, S5_T0 = 44.0, 46.0, 48.5, 50.0, 50.6, 52.5
 KO_T = 49.0                                    # the K.O. lands on the downbeat
 Q_LINES = [('NEED A WEBSITE', 36.45, (246, 242, 236)), ('THAT HITS', 37.41, (255, 106, 40)), ('LIKE THIS?', 38.05, (246, 242, 236))]
-NAME_ON = {'christopher': 38.70, 'praise': 39.23, 'build': 39.69}
+NAME_ON = {'we': 38.70, 'build': 39.12, 'you': 39.42}   # word onsets of w2 "We can build it for you."
 CTA_T = 56.60
 LABELS = [  # (t0, t1, kicker, line 1, line 2)
     (41.30, 43.85, '01  ·  ENTRANCE', 'OPENS LIKE A', 'VR HEADSET'),
     (44.15, 45.85, '02  ·  NAVIGATION', 'A NAVBAR', 'NOBODY ELSE HAS'),
     (46.10, 47.45, '03  ·  IMMERSION', 'SCROLL INTO', 'THE GAME'),
     (50.15, 52.35, '04  ·  EVERY SECTION', 'DESIGNED', 'IN MOTION'),
-    (52.70, 54.85, '05  ·  MOBILE', 'PIXEL-PERFECT', 'ON EVERY PHONE'),
+    (52.70, 54.85, '05  ·  MOBILE', 'PIXEL PERFECT', 'ON EVERY PHONE'),
 ]
 INK = (20, 18, 24)
 ORANGE = (255, 90, 31)
@@ -296,14 +296,14 @@ def stage(t):
 
 
 def footer(f, t):
-    """persistent credit + progress during the showcase."""
+    """persistent contact line + progress during the showcase."""
     k = ease_out(inv(D2 + 0.4, D2 + 1.0, t), 3) * (1 - inv(FINAL_T0 - 0.2, FINAL_T0, t))
     if k <= 0:
         return
     sh = np.zeros((220, W, 3), np.float32)
     g = np.linspace(0, 1, 220, dtype=np.float32)[:, None, None] ** 1.5
     f[H - 220:] = f[H - 220:] * (1 - 0.55 * g * k) + sh * 0.55 * g * k
-    L = text_layer('BUILT BY CHRISTOPHER PRAISE', 'Inter-SemiBold.otf', 24, tracking=0.34, fill=(214, 208, 218))
+    L = text_layer(f'NEED A WEBSITE?  ·  {PHONE}', 'Inter-SemiBold.otf', 24, tracking=0.34, fill=(214, 208, 218))
     comp(f, L, W / 2 + 14, 1786, opacity=k)
     cv2.circle(f, (int(W / 2 - L.shape[1] / 2 + 6), 1786), 6, (np.float32([31, 90, 255]) / 255 * k + f[1786, 0] * (1 - k)).tolist(), -1, cv2.LINE_AA)
     x0, x1, y = 170, W - 170, 1836
@@ -368,31 +368,31 @@ def name_card(f, t):
     out = ease_in(inv(D2 - 0.3, D2, t), 2)
     zs = 1.0 + 0.35 * out
     cy = 900
-    k1 = inv(NAME_ON['christopher'], NAME_ON['christopher'] + 0.9, t)
+    k1 = inv(NAME_ON['we'], NAME_ON['we'] + 0.9, t)
     e1 = ease_out(k1, 3)
-    L1 = text_layer('CHRISTOPHER', 'Cinzel-700.ttf', 92, tracking=0.26 - 0.18 * e1, glow=10, glow_color=(255, 150, 90),
+    L1 = text_layer('WE CAN', 'Cinzel-700.ttf', 92, tracking=0.26 - 0.18 * e1, glow=10, glow_color=(255, 150, 90),
                     blur=round(8 * (1 - e1)))
     comp(f, L1, W / 2, cy, opacity=e1, scale=(1.04 - 0.04 * e1) * zs)
-    k2 = inv(NAME_ON['praise'], NAME_ON['praise'] + 0.5, t)
+    k2 = inv(NAME_ON['build'], NAME_ON['build'] + 0.5, t)
     e2 = ease_out(k2, 4)
-    L2 = text_layer('PRAISE', 'Cinzel-700.ttf', 158, tracking=0.16, fill=(255, 128, 58), glow=16, glow_color=(255, 110, 40))
+    L2 = text_layer('BUILD IT', 'Cinzel-700.ttf', 138, tracking=0.14, fill=(255, 128, 58), glow=16, glow_color=(255, 110, 40))
     comp(f, L2, W / 2, cy + 150 * zs, opacity=e2, scale=(1.25 - 0.25 * e2) * zs)
-    # light sweep across PRAISE
-    sw = inv(39.55, 40.45, t)
+    # light sweep across BUILD IT
+    sw = inv(NAME_ON['build'] + 0.32, NAME_ON['build'] + 1.22, t)
     if 0 < sw < 1:
-        Lc = text_layer('PRAISE', 'Cinzel-700.ttf', 158, tracking=0.16)
+        Lc = text_layer('BUILD IT', 'Cinzel-700.ttf', 138, tracking=0.14)
         h, w = Lc.shape[:2]
         xx = np.arange(w, dtype=np.float32)[None, :] + np.arange(h, dtype=np.float32)[:, None] * 0.35
         band = np.exp(-((xx - (-0.2 * w + sw * 1.6 * w)) / (w * 0.07)) ** 2)[..., None]
         comp(f, np.dstack([Lc[..., :3] * band * 1.2, Lc[..., 3:4] * band]), W / 2, cy + 150 * zs, scale=zs, mode='add')
-    rl = int(330 * ease_out(inv(39.45, 40.0, t), 3) * zs)
+    rl = int(330 * ease_out(inv(NAME_ON['you'] - 0.05, NAME_ON['you'] + 0.5, t), 3) * zs)
     if rl > 2:
         y = int(cy + 268 * zs)
         f[y:y + 2, W // 2 - rl // 2:W // 2 + rl // 2] += 0.6
-    k3 = inv(NAME_ON['build'], NAME_ON['build'] + 0.5, t)
-    reveal(f, text_layer('CAN BUILD IT FOR YOU.', 'Inter-SemiBold.otf', 34, tracking=0.36, fill=(240, 234, 226)), W / 2, cy + 338 * zs, k3,
+    k3 = inv(NAME_ON['you'], NAME_ON['you'] + 0.5, t)
+    reveal(f, text_layer('FOR YOU.', 'Inter-SemiBold.otf', 40, tracking=0.36, fill=(240, 234, 226)), W / 2, cy + 338 * zs, k3,
            scale=zs)
-    st = math.exp(-((t - (NAME_ON['christopher'] + 0.15)) / 0.3) ** 2) + 0.8 * math.exp(-((t - (NAME_ON['praise'] + 0.05)) / 0.22) ** 2)
+    st = math.exp(-((t - (NAME_ON['we'] + 0.15)) / 0.3) ** 2) + 0.8 * math.exp(-((t - (NAME_ON['build'] + 0.05)) / 0.22) ** 2)
     if st > 0.01:
         f[:] = screen(np.clip(f, 0, 1), np.clip(flare(W, H, W * (0.35 + 0.3 * inv(NAME_T0, 40.2, t)), cy + 60, st * 0.85,
                                                    color=(1.0, 0.66, 0.36), length=1.5, thick=1.3), 0, 1))
@@ -556,10 +556,10 @@ def final_scene(f, t):
     # type
     reveal(f, text_layer('WEB DESIGN  ·  DEVELOPMENT  ·  MOTION', 'Inter-SemiBold.otf', 24, tracking=0.32, fill=(232, 84, 28)), W / 2, 236,
            inv(a0 + 0.35, a0 + 0.8, t))
-    reveal(f, text_layer('CHRISTOPHER', 'Cinzel-700.ttf', 92, tracking=0.08, fill=INK), W / 2, 352, inv(a0 + 0.45, a0 + 1.0, t))
-    reveal(f, text_layer('PRAISE', 'Cinzel-700.ttf', 150, tracking=0.16, fill=(240, 84, 26)), W / 2, 486, inv(a0 + 0.58, a0 + 1.15, t))
-    reveal(f, text_layer('Websites people don’t just see —', 'Inter-Medium.otf', 36, fill=(92, 88, 98)), W / 2, 616, inv(a0 + 0.85, a0 + 1.3, t))
-    reveal(f, text_layer('they step inside.', 'Inter-Medium.otf', 36, fill=(92, 88, 98)), W / 2, 664, inv(a0 + 0.92, a0 + 1.37, t))
+    reveal(f, text_layer('LET’S BUILD', 'Cinzel-700.ttf', 92, tracking=0.08, fill=INK), W / 2, 352, inv(a0 + 0.45, a0 + 1.0, t))
+    reveal(f, text_layer('YOURS.', 'Cinzel-700.ttf', 150, tracking=0.16, fill=(240, 84, 26)), W / 2, 486, inv(a0 + 0.58, a0 + 1.15, t))
+    reveal(f, text_layer('Websites people don’t just see.', 'Inter-Medium.otf', 36, fill=(92, 88, 98)), W / 2, 616, inv(a0 + 0.85, a0 + 1.3, t))
+    reveal(f, text_layer('They step inside.', 'Inter-Medium.otf', 36, fill=(92, 88, 98)), W / 2, 664, inv(a0 + 0.92, a0 + 1.37, t))
     # CTA pill
     k = ease_out(inv(a0 + 1.1, a0 + 1.7, t), 3)
     if k > 0:
@@ -657,8 +657,8 @@ def sting(f, t):
             ring = np.zeros((H, W), np.float32)
             cv2.ellipse(ring, (int(cx + sx), int(cy + sy)), (232, 232), -90, 0, 360 * rk, 1.0, 3, cv2.LINE_AA)
             f += ring[..., None] * np.float32([60, 120, 255]) / 255 * 0.9
-        M = text_layer('CP', 'Cinzel-700.ttf', 270, tracking=0.02, fill=(255, 132, 62), glow=18, glow_color=(255, 100, 30))
-        comp(f, M, cx + sx, cy + sy + 6, opacity=clamp(e * 1.6), scale=1.0 + 0.55 * (1 - e))
+        M = text_layer('</>', 'Inter-SemiBold.otf', 210, tracking=0.0, fill=(255, 132, 62), glow=18, glow_color=(255, 100, 30))
+        comp(f, M, cx + sx, cy + sy - 15, opacity=clamp(e * 1.6), scale=1.0 + 0.55 * (1 - e))
         st = math.exp(-(d / 0.22) ** 2) * 1.2 + 0.25 * math.exp(-(d / 1.2) ** 2)
         f[:] = screen(np.clip(f, 0, 1), np.clip(flare(W, H, cx, cy, st, color=(1.0, 0.68, 0.4), length=1.8, thick=1.2), 0, 1))
         if d < 0.08:
