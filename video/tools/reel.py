@@ -5,7 +5,9 @@ The site draws it through the VR lenses and puts a live game HUD on top; the HUD
 reads REEL_HITS below (mirrored in assets/js/reel.js) so health bars drop on the
 actual punches.
 
-usage: python3 reel.py   -> assets/video/reel-{land,port}.{mp4,webm} + posters
+usage: python3 reel.py            -> assets/video/reel-{land,port}.{mp4,webm} + posters
+       python3 reel.py capture    -> build/site/cap/reel-{land,port}.webm (all-intra, high quality,
+                                     served to the page by capture_site.mjs for frame-exact seeking)
 """
 import os
 import subprocess
@@ -75,13 +77,27 @@ def encode(frames, W, H, base):
     cv2.imwrite(base + '.jpg', frames[int(0.6 * FPS)], [cv2.IMWRITE_JPEG_QUALITY, 80])
 
 
+def encode_capture(frames, W, H, path):
+    raw = b''.join(fr.tobytes() for fr in frames)
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-an',
+                    '-c:v', 'libvpx-vp9', '-crf', '16', '-b:v', '0', '-g', '1', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4',
+                    '-pix_fmt', 'yuv420p', path], input=raw, check=True)
+
+
 def main():
-    os.makedirs(OUT, exist_ok=True)
-    kinds = sys.argv[1:] or ['land', 'port']
-    for kind in kinds:
+    args = sys.argv[1:]
+    capture = bool(args) and args[0] == 'capture'
+    if capture:
+        args = args[1:]
+    out = os.path.normpath(os.path.join(HERE, '..', 'build', 'site', 'cap')) if capture else OUT
+    os.makedirs(out, exist_ok=True)
+    for kind in args or ['land', 'port']:
         W, H = (1280, 720) if kind == 'land' else (720, 1280)
         frames = render(kind, W, H)
-        encode(frames, W, H, os.path.join(OUT, f'reel-{kind}'))
+        if capture:
+            encode_capture(frames, W, H, os.path.join(out, f'reel-{kind}.webm'))
+        else:
+            encode(frames, W, H, os.path.join(out, f'reel-{kind}'))
         print(kind, 'ok')
 
 

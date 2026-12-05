@@ -1,12 +1,12 @@
 # VYRA trailer: "Enter the Next Reality"
 
-`vyra-trailer.mp4` is a 38 s vertical cinema teaser for TikTok, Reels and Shorts.
+`vyra-trailer.mp4` is a 1:07 vertical video for TikTok, Reels and Shorts. It opens with a 36 s cinema teaser for VYRA. Then it turns into a pitch: *"Need a website that hits like this? Christopher Praise can build it for you."* After that it shows the real VYRA website, recorded frame by frame, and ends on a contact sting.
 
 - **Video:** 1080×1920, 24 fps, H.264 at about 9 Mb/s.
 - **Audio:** AAC 256k, mastered to −14 LUFS with a −1 dBTP ceiling.
 - **Poster:** `vyra-trailer-poster.jpg`.
 
-It is cut from real stock footage (fighters, night racing, lasers, light tunnels) and finished in a small Python grading and compositing engine. Every frame is a pure function of time, so the render is deterministic.
+The teaser is cut from real stock footage (fighters, night racing, lasers, light tunnels) and finished in a small Python grading and compositing engine. The showcase uses the website itself, recorded by a headless browser on a virtual clock. Every frame is a pure function of time, so the render is deterministic.
 
 ## Structure
 
@@ -19,6 +19,11 @@ It is cut from real stock footage (fighters, night racing, lasers, light tunnels
 | 0:24 | V · Climax | A 9-shot micro-cut burst, then a slow-motion knockout. The sound goes underwater with tinnitus: *"Feel… everything."* |
 | 0:29 | VI · Title | Black, then VYRA on smoke with a light streak. *"Vyra. Enter the next reality."* |
 | 0:33 | End card | The bust on paper, the wordmark, "WE BUILD BRANDS BEYOND REALITY", and the BOOK A DEMO → VYRA.STUDIO button. |
+| 0:35.9 | VII · The pivot | The end card freezes: a tape stop on the actual music, a glitch, then black. "NEED A WEBSITE / THAT HITS / LIKE THIS?" slams in, one line per beat of the VO. |
+| 0:38.5 | Name | CHRISTOPHER PRAISE on smoke, with a braam and a light sweep: *"Christopher Praise can build it for you."* A snare roll and a breath of silence follow. |
+| 0:41 | Showcase | **Drop**, 120 BPM. The real site in a floating browser: 01 the VR-lens loader opening into the hero, 02 the island navbar and its menu, 03 the scroll-driven dive into the headset. The dive bursts out of the browser into the game, full frame on a phone, and the K.O. lands on the downbeat. Then 04 every section (horizontal work rail, studio, voices, contact) and 05 the mobile site and its menu. |
+| 0:55 | Final card | A stereo-lens iris opens onto the cream card: CHRISTOPHER PRAISE, "Websites people don't just see — they step inside", the CALL OR TEXT · 0903 696 1268 button, and a laptop and phone running the site. *"Let's build yours."* |
+| 0:58.2 | Sting | Hard cut to black. *ta…* (a point of light) *DUM* (the CP monogram slams in). "NEED A WEBSITE? / CONTACT", then the number builds group by group as the VO reads it: *"Need a website? Contact… 0903 696 1268."* The sting is an original synthesized two-hit logo sound. |
 
 ## Rebuild
 
@@ -27,6 +32,8 @@ Requirements: Python 3 with `opencv-python-headless`, `numpy` and `pillow`, plus
 ```bash
 cd video/tools
 ./fetch_footage.sh                      # 14 Mixkit clips -> ../build/clips/
+python3 reel.py capture                 # all-intra copies of the site's fight loop, for frame-exact seeking
+node capture_site.mjs                   # record the website frame by frame -> ../build/site/<shot>/
 python3 trailer.py cues                 # ../build/cues.json (edit points for the score)
 python3 score.py vo ../build            # ../build/mix.wav (all sound design + VO)
 python3 trailer.py video                # ../build/trailer_v.mp4 (picture)
@@ -41,6 +48,8 @@ python3 reel.py                         # the website's in-headset loop -> ../..
 | --- | --- |
 | `tools/cine.py` | Finishing engine. It covers clip random access, speed ramps, optical-flow slow motion (DIS) and shutter-accumulated speed-ups. It also does the grade (S-curve LUT, teal/orange split tone, temperature), flares, light leaks, chromatic aberration, motion and zoom blur, film grain, vignette and typography. |
 | `tools/trailer.py` | The edit: shot list, looks, letterbox, cards, subtitles, title and end card, and the impact list (shake, punch-in, flash). |
+| `tools/showcase.py` | The pitch (0:35.9 onward): the pivot, question and name cards, the browser and phone mockups in 3D perspective, the showcase cut, the final card and the end sting. |
+| `tools/capture_site.mjs` | Records the website with Playwright on a virtual clock. It replaces requestAnimationFrame, timers and `performance.now`/`Date.now`, scrubs CSS animations, and seeks the in-headset video frame by frame. Each frame advances exactly 1/24 or 1/48 s, so motion is perfectly even. No server is involved: requests are answered from the repo. |
 | `tools/score.py` + `tools/sfxlib.py` | The score and sound design, all synthesized: braams, sub drops, risers, whooshes, engine passes, punch impacts locked to the cut list, tinnitus and the knockout muffle. It also places and processes the voice-over. |
 | `tools/reel.py` | A graded 12 s fight loop for the website. `assets/js/reel.js` draws it inside the VR lenses with a game HUD whose health bars drop on the actual punches (`REEL_HITS`). |
 | `tools/master.sh` | Two-pass loudnorm to −14 LUFS / −1 dBTP, then a two-pass H.264 encode and the poster frame. |
@@ -58,6 +67,10 @@ python3 reel.py                         # the website's in-headset loop -> ../..
 | v9 | Feel… everything. |
 | n5a | Vyra. |
 | v8 | Enter the next reality. |
+| w1 | Need a website that hits like this? |
+| w2 | Christopher Praise can build it for you. |
+| w3 | Let's build yours. |
+| w4 | Need a website? Contact… zero nine zero three, six nine six, one two six eight. |
 
 ## Footage
 

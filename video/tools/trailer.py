@@ -8,6 +8,8 @@ Real footage (Mixkit free license, see README) cut like a theatrical teaser:
   IV  THE RACE     tach, night drive, red car chase, light tunnel
   V   CLIMAX       micro-cut burst, knockout in slow motion, tinnitus
   VI  TITLE        VYRA, then the end card (the website hero, alive)
+  VII THE PITCH    "Need a website that hits like this?" -> Christopher Praise -> the real
+                   website, recorded frame by frame, in a browser and a phone (showcase.py)
 
 usage:
   python3 trailer.py stills 0.5,7.8,13.0      -> build/stills/t_<T>.jpg
@@ -26,9 +28,10 @@ import numpy as np
 
 from cine import (Clip, Ramp, Look, Finisher, place, to_f, to_u8, chroma, flare, leak, motion_blur, zoom_blur,
                   text_layer, comp, screen, clamp, inv, smooth, ease_in, ease_out, ease_io, HERE)
+import showcase as SC
 
 W, H, FPS = 1080, 1920, 24
-DUR = 38.0
+DUR = SC.DUR
 BAND = 584                      # 1.85:1 "flat" letterbox inside the vertical frame
 BUILD = os.path.normpath(os.path.join(HERE, '..', 'build'))
 CLIPS = os.environ.get('VYRA_CLIPS', os.path.join(BUILD, 'clips'))
@@ -128,7 +131,7 @@ def bust_glow(img, t, u):
 
 def bust_late(img, t, u):
     """end card: a soft glint passes over the visor."""
-    k = math.exp(-((t - 36.7) / 0.18) ** 2)
+    k = math.exp(-((t - 35.1) / 0.18) ** 2)
     if k < 0.01:
         return img
     h, w = img.shape[:2]
@@ -193,7 +196,8 @@ SUBS = [  # subtitles under the picture: (text, t0, t1)
     ('Step inside.', 9.95, 11.30),
     ('Feel\u2026 everything.', 26.55, 28.55),
 ]
-VO = [('v1', 0.55), ('v2', 2.85), ('v3', 4.40), ('n3', 7.70), ('n7', 9.95), ('v9', 26.55), ('n5a', 29.75), ('v8', 31.05)]
+VO = [('v1', 0.55), ('v2', 2.85), ('v3', 4.40), ('n3', 7.70), ('n7', 9.95), ('v9', 26.55), ('n5a', 29.75), ('v8', 31.05),
+      ('w1', SC.Q_LINES[0][1]), ('w2', SC.NAME_ON['christopher']), ('w3', SC.CTA_T), ('w4', SC.STING_VO)]
 BLACK = [(6.95, 7.25), (12.35, 12.55), (28.80, 29.20)]
 DROP = 12.55
 TITLE_T0, END_T0 = 29.20, 33.40
@@ -311,7 +315,7 @@ def end_card(f, t):
     c = clip('bust')
     bgc = np.float32([244, 244, 245]) / 255  # BGR of the figure's paper
     f[:] = bgc
-    u = inv(END_T0, DUR, t)
+    u = inv(END_T0, END_T0 + 4.6, t)
     fw = int(W * 1.3)
     img = bust_late(c.img, t, u)
     s = fw / c.w
@@ -360,6 +364,10 @@ def frame(t, fidx):
     vh = band_h(t)
     vy = (H - vh) // 2
     s = shot_at(t)
+    if t >= SC.PIVOT:
+        SC.render(f, t, end_card)
+        grain, vig = (0.02, 0.7) if t >= SC.STING_T0 else (0.014, 0.0) if t >= SC.FINAL_T0 else (0.024, 0.55)
+        return np.clip(FIN.grain_vig(np.clip(f, 0, 1), fidx, grain, vig=vig), 0, 1)
     if t >= END_T0:
         end_card(f, t)
         # bloom-to-white entrance
@@ -448,13 +456,13 @@ def cues():
         'band_open': [11.4, 12.35], 'black': BLACK, 'burst': [BURST_T0, BURST_T1, len(BURST)],
         'hits': HITS, 'cuts': cuts, 'cards': [[a, b, x] for x, a, b in CARDS], 'vo': VO,
         'slowmo': [[12.58, 13.5], [17.2, 17.45]], 'ko': [25.95, 28.8],
-        'race': [19.15, 23.7], 'fight': [12.55, 18.3], 'subs': SUBS,
+        'race': [19.15, 23.7], 'fight': [12.55, 18.3], 'subs': SUBS, 'pitch': SC.cues(),
     }
 
 
 def needed(t):
     s = shot_at(t)
-    keep = {'bust', SMOKE_CLIP}
+    keep = {'bust', SMOKE_CLIP} if t < SC.PIVOT + 1 else set()
     if s:
         keep.add(s.cid)
     nxt = shot_at(t + 0.5)

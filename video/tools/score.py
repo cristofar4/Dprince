@@ -225,29 +225,201 @@ for i, m in enumerate([74, 81, 86, 88, 93]):
 place(sfx, stereo_whoosh(1.3, 4000, 300, 0.3), TITLE + 0.2, 0.35)     # the streak
 place(sfx, whoosh(0.9, 500, 7000, 0.5), END - 0.8, 0.4)
 
-# ================================================================ END CARD (33.40 - 38.00)
+# ================================================================ END CARD (33.40 - 35.90)
+# its own bus, so the tape stop at the pivot can grab exactly this music and slow it to a halt
+PT = C['pitch']
+PIVOT = PT['pivot']
+endb = buf()
 place(sfx, stereo_whoosh(0.6, 6000, 800, 0.4, False), END - 0.05, 0.35)
 chords = [[50, 57, 62, 65], [46, 53, 58, 62], [41, 48, 53, 57], [48, 55, 60, 64]]
-for i, ch in enumerate(chords):
-    place(music, pad_chord([NOTE(m) for m in ch], 1.3, cut=2600, att=0.08), END + i * 1.15, 0.4)
+for i, ch in enumerate(chords[:3]):
+    place(endb, pad_chord([NOTE(m) for m in ch], 1.3, cut=2600, att=0.08), END + i * 1.15, 0.4)
 pt = END
-while pt < DUR - 0.6:
+while pt < PIVOT + 0.5:
     i = int(round((pt - END) / 0.2875))
     m = chords[min(3, int((pt - END) / 1.15))][0] - 12
     n = int(0.25 * SR)
-    place(music, filt(saw(NOTE(m), n), 'lp', 800) * env_exp(n, 0.08) * 0.5, pt)
+    place(endb, filt(saw(NOTE(m), n), 'lp', 800) * env_exp(n, 0.08) * 0.5, pt)
     if i % 2 == 0:
-        place(music, kick() * 0.55, pt)
-    place(music, hat(), pt + 0.14, 0.2)
+        place(endb, kick() * 0.55, pt)
+    place(endb, hat(), pt + 0.14, 0.2)
     pt += 0.2875
 for tc, pn in ((END + 0.15, -0.3), (END + 0.35, 0.3), (END + 0.6, 0.0)):  # type + CTA land
     place(sfx, ui_tick(1800), tc, 0.3, pan=pn)
-place(verb_send, bell(NOTE(93), 2.5), 36.7, 0.3)                       # visor glint
-place(sfx, ui_tick(2600), 36.7, 0.25)
-place(sfx, boom(0.6), 37.0, 0.5)
+place(verb_send, bell(NOTE(93), 2.5), 35.1, 0.3)                       # visor glint
+place(sfx, ui_tick(2600), 35.1, 0.25)
+
+
+def tape_stop_bus(x, t0, dur=0.42):
+    """slow the bus to a halt from t0 (read position decelerates), silence after."""
+    s0, n = int(t0 * SR), int(dur * SR)
+    tau = np.arange(n) / n
+    pos = s0 + np.cumsum((1 - tau) ** 1.25)
+    idx = np.arange(len(x))
+    seg = np.stack([np.interp(pos, idx, x[:, c]) for c in range(2)], 1) * ((1 - tau) ** 0.6)[:, None]
+    x[s0:s0 + n] = seg
+    x[s0 + n:] = 0
+
+
+tape_stop_bus(endb, PIVOT)
+music += endb
+
+# ================================================================ VII. THE PITCH
+# pivot: the record scratches to a halt
+place(sfx, tape_stop(0.42), PIVOT, 0.35)
+place(sfx, glitch(0.3), PIVOT + 0.05, 0.5)
+place(sfx, glitch(0.16), PIVOT + 0.3, 0.4, pan=0.4)
+# the question: each line slams
+QL = PT['q_lines']
+place(music, pad_chord([NOTE(26), NOTE(33), NOTE(38)], PT['name'] - PT['q_lines'][0][1] + 0.3, cut=300, att=0.4), QL[0][1] - 0.15, 0.4)
+for i, (_, on) in enumerate(QL):
+    g = 0.7 + 0.15 * i
+    place(sfx, thud(1.0), on, 0.9 * g)
+    place(sfx, boom(0.5 + 0.2 * i), on, 0.55 * g)
+    place(sfx, punch('heavy'), on, 0.35 * g)
+    place(huge_send, thud(1.0), on, 0.25 * g)
+    place(sfx, whoosh(0.22, 2000, 400, 0.85), on - 0.2, 0.25)
+place(sfx, riser(PT['name'] - QL[1][1] - 0.05), QL[1][1], 0.22)
+# the name: braam + shimmer
+NO = PT['name_on']
+brn = braam(2.4, bright=2800)
+place(music, brn, NO['christopher'], 0.75)
+place(huge_send, brn, NO['christopher'], 0.25)
+place(sfx, boom(0.95), NO['christopher'], 0.85)
+place(sfx, stereo_whoosh(1.0, 4000, 300, 0.3), NO['christopher'] + 0.05, 0.3)
+place(sfx, punch('super'), NO['praise'], 0.55)
+place(huge_send, boom(0.8), NO['praise'], 0.3)
+for i, m in enumerate([74, 81, 86, 90, 93]):
+    place(verb_send, bell(NOTE(m), 2.5), NO['build'] + i * 0.11, 0.18, pan=(-0.6 + 0.3 * i))
+# build into the drop: snare roll + riser + reverse swell, then a breath
+D2 = PT['drop2']
+place(sfx, riser(D2 - 39.85), 39.85, 0.4)
+place(music, reverse_swell(0.9, NOTE(62)), D2 - 0.95, 0.5)
+rt, step = 40.0, 0.25
+while rt < D2 - 0.1:
+    g = 0.15 + 0.5 * (rt - 40.0) / (D2 - 40.0)
+    place(music, snare() * g, rt, 1.0)
+    step = 0.25 if rt < 40.5 else 0.125 if rt < 40.75 else 0.0625
+    rt += step
+
+# ---- the showcase groove: 120 BPM, D minor, from the drop to the final card
+SEC = PT['sections']
+FIN0 = PT['final']
+BEAT = 0.5
+place(sfx, boom(1.2), D2, 1.0)
+place(huge_send, boom(1.0), D2, 0.35)
+place(sfx, punch('ko'), D2, 0.6)
+crash = filt(noise(int(2.5 * SR)), 'hp', 5000) * env_exp(int(2.5 * SR), 0.6) * 0.5
+place(music, crash, D2, 0.5)
+PROG = [[38, 45, 50, 53, 57], [34, 41, 46, 50, 53], [41, 48, 53, 57, 60], [36, 43, 48, 52, 55]]  # Dm Bb F C
+DIVE_BREAK = (SEC[3] - 0.5, SEC[3])        # drums drop out before the burst into the game
+KO2 = PT['ko2']
+
+
+def groove(t0, t1, light=False):
+    bt = t0
+    while bt < t1 - 1e-6:
+        i = int(round((bt - D2) / (BEAT / 4)))        # 16th index from the drop
+        bar = int((bt - D2) // 2.0) % 4
+        ch = PROG[bar]
+        brk = DIVE_BREAK[0] <= bt < DIVE_BREAK[1]
+        if i % 4 == 0 and not brk:
+            place(music, kick() * (0.55 if light else 0.95), bt)
+        if i % 8 == 4 and not brk:
+            place(music, snare() * (0.35 if light else 0.6), bt)
+            place(verb_send, snare(), bt, 0.12)
+        if not brk:
+            place(music, hat(open_=(i % 4 == 2)) * (0.5 if i % 2 == 0 else 0.3), bt, 0.55 if light else 0.8, pan=0.25 if i % 2 else -0.25)
+        # sub bass: offbeat 8ths, ducked by the kick
+        if i % 2 == 1:
+            n = int(0.2 * SR)
+            b = filt(saw(NOTE(ch[0] - 12), n) * 0.6 + np.sin(2 * np.pi * NOTE(ch[0] - 12) * np.arange(n) / SR) * 0.8, 'lp', 520 if light else 900)
+            place(music, b * env_exp(n, 0.09) * 0.55, bt)
+        # the pluck arpeggio
+        if not light or i % 2 == 0:
+            n = int(0.22 * SR)
+            note = ch[[0, 2, 3, 4, 3, 2, 4, 1][i % 8]] + 24
+            pl = filt(saw(NOTE(note), n) + saw(NOTE(note) * 1.005, n), 'lp', 2400 + 1600 * ((i // 16) % 2)) * env_exp(n, 0.06)
+            place(music, pl * 0.12, bt, 1.0, pan=-0.35 + 0.7 * ((i % 8) / 7))
+            place(verb_send, pl, bt, 0.05)
+        if i % 16 == 0:   # chord bed per half-bar
+            place(music, pad_chord([NOTE(m) for m in ch[1:]], 2.0, cut=1600 if not light else 1000, att=0.05), bt, 0.18)
+        bt = D2 + (i + 1) * BEAT / 4
+
+
+groove(D2, FIN0)
+groove(FIN0, PT['sting'] - 0.25, light=True)
+# section transitions
+for s in SEC[1:]:
+    place(sfx, stereo_whoosh(0.45, 600, 6000, 0.75, s % 1 < 0.5), s - 0.33, 0.35)
+place(sfx, riser(DIVE_BREAK[1] - (SEC[2] + 0.8)), SEC[2] + 0.8, 0.3)        # the dive accelerates
+place(sfx, boom(1.0), SEC[3], 0.8)                                          # burst into the game
+place(sfx, punch('ko'), KO2, 0.95)                                          # K.O.
+place(sfx, boom(0.9), KO2, 0.7)
+place(huge_send, punch('ko'), KO2, 0.45)
+place(sfx, stereo_whoosh(0.3, 5000, 500, 0.6, False), SEC[4] - 0.15, 0.45)  # whip out
+place(sfx, ui_tick(2200), PT['nav_click'], 0.4)
+place(sfx, ui_tick(2600), PT['mobile_tap'], 0.35)
+for t0 in (41.3, 44.15, 46.1, 50.15, 52.7):                                  # labels type on
+    for j in range(3):
+        place(sfx, ui_tick(1500 + 300 * j), t0 + j * 0.06, 0.12, pan=-0.2 + 0.2 * j)
+# the stereo iris into the final card
+place(sfx, reverse_swell(0.6, NOTE(69)), FIN0 - 0.6, 0.35)
+place(sfx, stereo_whoosh(0.7, 300, 3000, 0.4), FIN0, 0.3)
+place(verb_send, bell(NOTE(86), 2.5), FIN0 + 0.5, 0.2)
+place(sfx, ui_tick(2000), PT['cta'], 0.3)
+place(music, reverse_swell(0.7, NOTE(57)), PT['sting'] - 0.7, 0.4)
+
+# ---- the sting: ta ... DUM
+TA, DUM = PT['ta'], PT['dum']
+
+
+def ta_hit():
+    n = int(0.9 * SR)
+    k = np.arange(n) / SR
+    body = sine_sweep(150, 73.4, 0.9, curve=30) * env_exp(n, 0.16)
+    mallet = filt(noise(n), 'band', [700, 2600]) * env_exp(n, 0.012) * 0.5
+    over = np.sin(2 * np.pi * 146.8 * k) * env_exp(n, 0.1) * 0.25
+    return np.tanh((body + mallet + over) * 1.8).astype(np.float32) * 0.8
+
+
+def dum_bloom(dur=4.2):
+    n = int(dur * SR)
+    k = np.arange(n) / SR
+    droop = 2 ** (-0.35 / 12 * np.minimum(1, k / 2.5))                 # the tail sags a touch
+    x = np.zeros(n, np.float32)
+    for f, g in ((36.71, 1.0), (55.0, 0.7), (73.42, 0.8), (110.0, 0.5), (146.83, 0.35), (220.0, 0.18)):
+        for d in (-0.09, 0.0, 0.08):
+            ph = np.cumsum(f * 2 ** (d / 12) * droop) / SR
+            x += (2 * (ph % 1) - 1) * g / 3
+    cut = 260 + 2100 * (1 - np.exp(-k / 0.05)) * np.exp(-k / 0.55)
+    y = np.zeros(n, np.float32)
+    zi = None
+    for b in range(0, n, 256):
+        sos = signal.butter(2, min(cut[b] / (SR / 2), 0.95), output='sos')
+        if zi is None:
+            zi = np.zeros((sos.shape[0], 2))
+        y[b:b + 256], zi = signal.sosfilt(sos, x[b:b + 256], zi=zi)
+    amp = np.minimum(1, k / 0.02) * (0.3 + 0.7 * np.exp(-k / 0.8)) * np.minimum(1, (dur - k) / 1.2)
+    y = np.tanh(y * amp * 2.6) * 0.8
+    sub = sine_sweep(95, 36.7, dur, curve=10) * env_exp(n, 1.3)
+    return (y + sub * 0.9).astype(np.float32)
+
+
+place(sfx, ta_hit(), TA, 0.75)
+place(huge_send, ta_hit(), TA, 0.25)
+db = dum_bloom()
+place(music, db, DUM, 1.0)
+place(huge_send, db, DUM, 0.45)
+place(sfx, boom(0.9), DUM, 0.55)
+place(verb_send, bell(NOTE(86), 3.5), DUM + 0.02, 0.12)
+place(music, pad_chord([NOTE(50), NOTE(57), NOTE(62), NOTE(66), NOTE(69)], DUR - DUM - 0.6, cut=1400, att=1.2), DUM + 0.6, 0.22)
+for tn in PT['phone_on']:                                                # each group of the number lands
+    place(sfx, ui_tick(1900), tn, 0.25)
 
 # ================================================================ voice-over
-CAP = {'v1': 'N', 'v2': 'N', 'v3': 'N', 'n3': 'N', 'n7': 'N', 'v9': 'W', 'n5a': 'N', 'v8': 'N'}
+CAP = {'v1': 'N', 'v2': 'N', 'v3': 'N', 'n3': 'N', 'n7': 'N', 'v9': 'W', 'n5a': 'N', 'v8': 'N',
+       'w1': 'N', 'w2': 'N', 'w3': 'N', 'w4': 'N'}
 
 
 def load_vo(name, kind):
@@ -301,7 +473,7 @@ w[-xf:] = np.linspace(1, 0, xf)
 bed[k0:k1] = bed[k0:k1] * (1 - w[:, None]) + mu * w[:, None]
 mix = bed + vo_bus * 1.35 + room
 # hard silences before the drop and before the title (the trailer breath)
-for a, b in ([12.35, DROP], [28.80, TITLE - 0.6]):
+for a, b in ([12.35, DROP], [28.80, TITLE - 0.6], [PT['sting'], TA - 0.01], [D2 - 0.08, D2]):
     s0, s1 = int(a * SR), int(b * SR)
     f = int(0.015 * SR)
     mix[s0:s0 + f] *= np.linspace(1, 0, f)[:, None]
