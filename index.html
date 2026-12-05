@@ -12,7 +12,7 @@
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/img/hero-hold.webp" as="image">
+  <link rel="preload" href="assets/img/hero-visor.webp" as="image" imagesrcset="assets/img/hero-visor-1200.webp 1200w, assets/img/hero-visor.webp 2028w" imagesizes="(max-width: 900px) 125vw, 66vw">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body class="is-loading">
@@ -85,14 +85,14 @@
         </div>
         <div class="panel-body">
           <ol class="panel-links">
-            <li><a href="#top" data-target="top" data-img="assets/img/hero-hold.webp"><span class="mono">01</span>Home</a></li>
+            <li><a href="#top" data-target="top" data-img="assets/img/hero-visor-thumb.webp"><span class="mono">01</span>Home</a></li>
             <li><a href="#services" data-target="services" data-img="assets/img/w-team.webp"><span class="mono">02</span>Services</a></li>
             <li><a href="#immersion" data-target="immersion" data-img="assets/img/vr-player-full.webp"><span class="mono">03</span>Immersion</a></li>
             <li><a href="#work" data-target="work" data-img="assets/img/holo.webp"><span class="mono">04</span>Work</a></li>
             <li><a href="#studio" data-target="studio" data-img="assets/img/w-soundstage.webp"><span class="mono">05</span>Studio</a></li>
             <li><a href="#contact" data-target="contact" data-img="assets/img/portrait-orange.webp"><span class="mono">06</span>Contact</a></li>
           </ol>
-          <figure class="panel-preview"><img id="panelImg" src="assets/img/hero-hold.webp" alt=""></figure>
+          <figure class="panel-preview"><img id="panelImg" src="assets/img/hero-visor-thumb.webp" alt=""></figure>
         </div>
         <div class="panel-foot">
           <a href="mailto:hello@vyra.studio">hello@vyra.studio</a>
@@ -131,7 +131,7 @@
           </a>
           <button class="play-btn" id="playReel" data-cursor="Play">
             <span class="play-ring"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
-            <span class="play-text"><strong>Watch Our Story</strong><small>Trailer · 0:46</small></span>
+            <span class="play-text"><strong>Watch Our Story</strong><small>Trailer · 0:38</small></span>
           </button>
         </div>
         <ul class="stats reveal-up">
@@ -142,36 +142,29 @@
         </ul>
       </div>
 
-      <!-- the subject: she hands you the headset; live game plays in the lenses -->
+      <!-- the subject: a sculpted bust in a glowing VYRA visor, wrapped in the brand ribbon -->
       <div class="hero-stage" id="heroStage">
-        <canvas class="ribbon-canvas" id="ribbonCanvas" aria-hidden="true"></canvas>
         <figure class="hero-figure" id="heroFigure">
-          <img src="assets/img/hero-hold.webp" alt="A woman holding a VR headset toward the camera, its lenses glowing" id="heroImg" width="2000" height="1125">
-          <canvas class="lens lens-l" id="lensL" aria-hidden="true"></canvas>
-          <canvas class="lens lens-r" id="lensR" aria-hidden="true"></canvas>
-          <span class="lens-glare lens-glare-l" aria-hidden="true"></span>
-          <span class="lens-glare lens-glare-r" aria-hidden="true"></span>
+          <img src="assets/img/hero-visor.webp" srcset="assets/img/hero-visor-1200.webp 1200w, assets/img/hero-visor.webp 2028w" sizes="(max-width: 900px) 125vw, 66vw" alt="A sculpted figure wearing a glowing orange VYRA visor, wrapped in an orange ribbon reading Strategy, Design, Digital, Growth" id="heroImg" width="2028" height="1848" fetchpriority="high">
+          <span class="visor-fx" aria-hidden="true"><i class="visor-glow"></i><i class="visor-sweep"></i></span>
         </figure>
 
         <svg class="hero-wires" id="heroWires" aria-hidden="true"></svg>
-        <article class="chip chip-1" data-anchor="0.36,0.30">
+        <article class="chip chip-1" data-anchor="0.585,0.165">
           <span class="chip-icon"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></span>
           <div><h3>Brand Strategy</h3><p>Ideas into stories people repeat.</p></div>
           <span class="chip-arrow">→</span>
         </article>
-        <article class="chip chip-2" data-anchor="0.66,0.34">
+        <article class="chip chip-2" data-anchor="0.79,0.33">
           <span class="chip-icon"><svg viewBox="0 0 24 24"><path d="M4 20c4-1 7-4 9-8l3-7 3 3-7 3c-4 2-7 5-8 9z"/><circle cx="7" cy="17" r="1"/></svg></span>
           <div><h3>Creative Design</h3><p>Visuals that refuse to blend in.</p></div>
           <span class="chip-arrow">→</span>
         </article>
-        <article class="chip chip-3" data-anchor="0.70,0.62">
+        <article class="chip chip-3" data-anchor="0.665,0.595">
           <span class="chip-icon"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
           <div><h3>Digital Growth</h3><p>More reach. More leads. More.</p></div>
           <span class="chip-arrow">→</span>
         </article>
-        <div class="lens-tag" id="lensTag" data-anchor="0.515,0.6">
-          <span class="rec"></span><span class="mono">LIVE IN-LENS</span><b>Neon Fist</b>
-        </div>
       </div>
 
       <a class="latest" href="#work" data-cursor="View">
@@ -275,7 +268,7 @@
           <div class="glass-card">
             <p class="eyebrow mono light"><span class="rec"></span> You're inside</p>
             <h3>This is what we build.</h3>
-            <p>Neon Fist — a VR fighting game launch by VYRA. Original fighters, an arena in the rain, and <strong>2.4M players</strong> in week one.</p>
+            <p>Neon Fist — a VR fighting game launch by VYRA. Shot on real fighters, graded like cinema, played in-headset at 120&nbsp;Hz — <strong>2.4M players</strong> in week one.</p>
             <a class="btn btn-light magnetic" href="#work" data-cursor="View"><span class="btn-fill"></span><span class="roll" data-text="See the case study">See the case study</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </div>
         </div>

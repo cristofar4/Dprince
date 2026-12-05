@@ -1,7 +1,7 @@
 /* VYRA — site orchestrator */
-import { createGame, createDive, loadImage, gameState } from './scenes.js';
+import { createDive, loadImage } from './scenes.js';
+import { createReel } from './reel.js';
 import { initIsland } from './nav.js';
-import { initRibbon } from './ribbon.js';
 
 const { gsap, ScrollTrigger, Lenis } = window;
 gsap.registerPlugin(ScrollTrigger);
@@ -50,7 +50,7 @@ $$('a[href^="#"]:not([data-target])').forEach(a => a.addEventListener('click', e
 /* ------------------------------------------------------------------ */
 const loaderNum = $('#loaderNum'), loaderStatus = $('#loaderStatus'), loader = $('#loader');
 const STATUS = ['Calibrating lenses', 'Tracking space', 'Loading world', 'Syncing fighters', 'Ready, Player One'];
-const files = { hero: 'hero-hold', stage: 'stage-alley', p1: 'fighter-onyx', p2: 'fighter-kade', player: 'player-vr' };
+const files = { hero: innerWidth <= 900 ? 'hero-visor-1200' : 'hero-visor', player: 'player-vr' };
 let loaded = 0;
 const total = Object.keys(files).length + 1;
 const prog = { v: 0 };
@@ -103,17 +103,14 @@ if (fine) {
 }
 
 /* ------------------------------------------------------------------ */
-/* hero layout: place the subject so the headset lands centre-right    */
+/* hero layout: the bust sits bottom-right, its ribbon running off-frame */
 /* ------------------------------------------------------------------ */
 const hero = $('.hero'), heroFigure = $('#heroFigure'), heroStage = $('#heroStage');
+const FIG_AR = 2028 / 1848;
 function layoutHero() {
-  if (innerWidth <= 900) { heroFigure.style.removeProperty('--fig-w'); heroFigure.style.removeProperty('--fig-left'); return; }
+  if (innerWidth <= 900) { heroFigure.style.removeProperty('--fig-w'); return; }
   const W = innerWidth, H = hero.offsetHeight;
-  const figW = Math.min(H * 0.76 * 16 / 9, W * 0.94);
-  const centre = W * (W > 1600 ? 0.64 : 0.66);
-  const left = centre - 0.525 * figW;
-  heroFigure.style.setProperty('--fig-w', figW + 'px');
-  heroFigure.style.setProperty('--fig-left', left + 'px');
+  heroFigure.style.setProperty('--fig-w', Math.min(H * 0.95 * FIG_AR, W * 0.66) + 'px');
 }
 layoutHero();
 
@@ -122,10 +119,9 @@ layoutHero();
 /* ------------------------------------------------------------------ */
 function start() {
   counter.t = 1; prog.v = 1;
-  const game = createGame({ stage: imgs.stage, p1: imgs.p1, p2: imgs.p2 });
-  const dive = createDive({ player: imgs.player }, game);
+  const lensReel = createReel();
+  const dive = createDive({ player: imgs.player }, lensReel);
   const island = initIsland({ gsap, lenis, getSection: () => currentSection });
-  const ribbon = initRibbon($('#ribbonCanvas'), heroFigure, imgs.hero);
 
   /* ---------- section tracking ---------- */
   // measured live (pin spacers added later would make cached trigger positions stale)
@@ -159,13 +155,10 @@ function start() {
     .from('.brand, .nav-cta', { y: -40, opacity: 0, duration: 1, stagger: 0.08, ease: 'expo.out' }, 0)
     .from('.hero-title .line-in', { yPercent: 115, rotate: 3, duration: 1.3, stagger: 0.1, ease: 'expo.out' }, 0.05)
     .from('.hero-copy .reveal-up', { y: 30, opacity: 0, duration: 1, stagger: 0.08, ease: 'expo.out' }, 0.25)
-    .from(heroFigure, { yPercent: 12, scale: 1.08, opacity: 0, duration: 1.6, ease: 'expo.out', transformOrigin: '55% 100%' }, 0)
+    .fromTo(heroFigure, { yPercent: 10, scale: 1.06, opacity: 0, filter: 'blur(14px)' }, { yPercent: 0, scale: 1, opacity: 1, filter: 'blur(0px)', duration: 1.8, ease: 'expo.out', clearProps: 'filter' }, 0)
     .from('.chip', { y: 30, opacity: 0, scale: 0.92, duration: 1, stagger: 0.1, ease: 'expo.out' }, 0.6)
-    .from('.lens-tag, .latest, .scroll-hint', { y: 20, opacity: 0, duration: 0.9, stagger: 0.08, ease: 'expo.out' }, 0.8)
-    .to('.lens, .lens-glare', { opacity: 1, duration: 0.08, repeat: 5, yoyo: true, ease: 'none' }, 0.9)
-    .set('.lens, .lens-glare', { opacity: 1 })
-    .to(ribbon ? ribbon.state : {}, { alpha: 1, duration: 0.6 }, 0.5)
-    .to(ribbon ? ribbon.state : {}, { reveal: 1.02, duration: 2.2, ease: 'power3.inOut' }, 0.5)
+    .from('.latest, .scroll-hint', { y: 20, opacity: 0, duration: 0.9, stagger: 0.08, ease: 'expo.out' }, 0.8)
+    .from('#heroWires', { opacity: 0, duration: 0.8 }, 1.1)
     .add(countUp, 0.6);
 
   function countUp() {
@@ -189,14 +182,10 @@ function start() {
     if (innerWidth <= 900) return;
     const sr = heroStage.getBoundingClientRect(), fr = heroFigure.getBoundingClientRect();
     let html = '';
-    $$('.chip, .lens-tag').forEach(c => {
+    $$('.chip').forEach(c => {
       const [ax, ay] = c.dataset.anchor.split(',').map(Number);
       const cr = c.getBoundingClientRect();
       const tx = fr.left + fr.width * ax - sr.left, ty = fr.top + fr.height * ay - sr.top;
-      if (c.classList.contains('lens-tag')) {
-        c.style.left = (tx - cr.width / 2) + 'px'; c.style.top = (ty - cr.height / 2) + 'px';
-        return;
-      }
       const sx = cr.left - sr.left, sy = cr.top + cr.height / 2 - sr.top;
       const mx = (sx + tx) / 2;
       html += `<path d="M${sx},${sy} C${mx},${sy} ${mx},${ty} ${tx},${ty}"/><circle cx="${tx}" cy="${ty}" r="4.5"/>`;
@@ -204,17 +193,6 @@ function start() {
     wires.innerHTML = html;
   }
 
-  /* ---------- lenses: the game plays inside the headset ---------- */
-  const lensL = $('#lensL'), lensR = $('#lensR');
-  const lctxL = lensL.getContext('2d'), lctxR = lensR.getContext('2d');
-  const off = document.createElement('canvas'); const octx = off.getContext('2d');
-  function sizeLenses() {
-    const r = lensL.getBoundingClientRect();
-    const s = Math.min(320, Math.max(64, Math.round(r.width * Math.min(devicePixelRatio, 2))));
-    for (const c of [lensL, lensR]) { c.width = s; c.height = s; }
-    off.width = Math.round(s * 1.6); off.height = Math.round(s * 1.6);
-  }
-  sizeLenses();
   let heroVisible = true;
   new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; }).observe(hero);
 
@@ -239,10 +217,10 @@ function start() {
   const imm = $('#immersion'), immCanvas = $('#immCanvas'), ictx = immCanvas.getContext('2d');
   const immLayers = $$('.imm-layer, .imm-hud');
   const immPct = $('#immPct'), immBar = $('#immBar');
-  let immP = 0, immActive = false, gameStart = null;
+  let immP = 0, immActive = false;
   const immST = ScrollTrigger.create({ trigger: imm, start: 'top top', end: 'bottom bottom', onUpdate: s => { immP = s.progress; }, onToggle: s => { immActive = s.isActive; } });
   let immVisible = false;
-  new IntersectionObserver(([e]) => { immVisible = e.isIntersecting; }).observe(imm);
+  new IntersectionObserver(([e]) => { immVisible = e.isIntersecting; if (!immVisible) lensReel.play(false); }).observe(imm);
   function sizeImm() {
     const dpr = Math.min(devicePixelRatio || 1, 1.5);
     let w = innerWidth * dpr, h = innerHeight * dpr;
@@ -323,7 +301,7 @@ function start() {
   let rt;
   window.addEventListener('resize', () => {
     clearTimeout(rt);
-    rt = setTimeout(() => { layoutHero(); sizeLenses(); sizeImm(); ribbon && ribbon.resize(); drawWires(); ScrollTrigger.refresh(); }, 120);
+    rt = setTimeout(() => { layoutHero(); sizeImm(); drawWires(); ScrollTrigger.refresh(); }, 120);
   });
   drawWires();
 
@@ -342,22 +320,9 @@ function start() {
     // hero
     if (heroVisible) {
       if (fine && !reduce) {
-        gsap.set(heroFigure, { x: mouse.sx * -12, rotateZ: mouse.sx * 0.4 });
+        gsap.set(heroFigure, { x: mouse.sx * -14, y: Math.sin(t * 0.9) * 5, rotateZ: mouse.sx * 0.35, rotateY: mouse.sx * 3, transformPerspective: 1400 });
         $$('.chip').forEach((c, i) => gsap.set(c, { x: mouse.sx * (14 + i * 6), y: mouse.sy * (10 + i * 4) }));
       }
-      if (ribbon) {
-        ribbon.state.mx = mouse.sx; ribbon.state.my = mouse.sy;
-        ribbon.state.scroll = clamp(y / heroH);
-        ribbon.render(t);
-      }
-      // lenses: render one game view, show it stereo in both lenses
-      const gt = t * 1.0 + 3;
-      octx.save();
-      game.draw(octx, off.width, off.height, gt, { fit: 'cover', zoom: 1.5, noHUD: true });
-      octx.restore();
-      const s = lensL.width, o = (off.width - s) / 2;
-      lctxL.drawImage(off, o - s * 0.04, o, s, s, 0, 0, s, s);
-      lctxR.drawImage(off, o + s * 0.04, o, s, s, 0, 0, s, s);
       if (++frame % 6 === 0) drawWires();
     }
 
@@ -375,10 +340,8 @@ function start() {
     let extra = '';
     if (immVisible) {
       const p = immP;
-      if (p > 0.6 && gameStart === null) gameStart = t - 0.2;
-      if (p < 0.52) gameStart = null;
-      const gt = gameStart === null ? 0 : (t - gameStart);
-      dive.draw(ictx, immCanvas.width, immCanvas.height, p, t, gt, { game: { fit: innerWidth / innerHeight < 1 ? 'contain' : 'cover', follow: innerWidth / innerHeight < 1 ? 0.6 : 0, hudTop: (innerWidth <= 900 ? 70 : 84) * immCanvas.height / innerHeight } });
+      lensReel.play(p > 0.5);
+      dive.draw(ictx, immCanvas.width, immCanvas.height, p, t, 0, { game: { hudTop: (innerWidth <= 900 ? 70 : 84) * immCanvas.height / innerHeight } });
       immLayers.forEach(l => {
         const [a, b] = l.dataset.range.split(',').map(Number);
         const k = Math.min(inv(a, a + (b - a) * 0.2, p), 1 - inv(b - (b - a) * 0.25, b, p));
@@ -387,9 +350,9 @@ function start() {
       });
       immPct.textContent = Math.round(inv(0.36, 0.62, p) * 100);
       immBar.style.transform = `scaleX(${p})`;
-      if (immActive && gameStart !== null && p > 0.82) {
-        const S = gameState(gt);
-        extra = S.phase === 'K.O.' ? 'K.O. · ONYX WINS' : S.phase === 'LIVE' ? `ONYX ${S.hp1} · KADE ${S.hp2}` : S.phase;
+      if (immActive && p > 0.82) {
+        const S = lensReel.state();
+        extra = S.phase === 'LIVE' ? `ONYX ${S.hp1} · KADE ${S.hp2}` : 'K.O. · ONYX WINS';
       } else if (immActive && p > 0.3) extra = `DIVE ${Math.round(inv(0.3, 0.82, p) * 100)}%`;
     }
 
